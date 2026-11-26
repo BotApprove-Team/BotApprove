@@ -4,6 +4,15 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
+// Assigning an unset value to process.env stores the text "undefined", and
+// opening that path quietly makes a fresh empty database beside the code. That
+// is how undefined-wal and undefined-shm once ended up committed. Refused
+// rather than guessed at, since the alternative is running on the wrong data.
+if (['undefined', 'null'].includes(String(process.env.DATABASE_PATH ?? '').trim())) {
+  throw new Error(`DATABASE_PATH is the text "${process.env.DATABASE_PATH}", which means something `
+    + 'set it from a value that was never filled in. Set it to a real path or leave it unset.');
+}
+
 function bool(v, fallback) {
   if (v === undefined || v === '') return fallback;
   return ['1', 'true', 'yes', 'on'].includes(String(v).toLowerCase());

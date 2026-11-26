@@ -1,5 +1,16 @@
 node_modules/
 data/
+.tmp-test/
+
+# A database anywhere outside data/, and the journal files SQLite writes beside
+# it. A run with DATABASE_PATH set to "undefined" once left two of these at the
+# root and they were committed.
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*-shm
+*-wal
 .env
 .env.*
 !.env.example
