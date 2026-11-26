@@ -20,6 +20,7 @@ import { sendSetupGuide } from '../services/welcome.js';
 import { announceIfOpened } from '../services/billingOpened.js';
 import { drawDue, inviteNewGuild } from '../services/giveawayService.js';
 import { enforceIntegrity } from '../services/integrityWatch.js';
+import { sweepMissed, watchSessions } from '../services/missedJoins.js';
 import { handleInteraction } from './commands/index.js';
 
 const log = createLogger('bot');
@@ -73,8 +74,15 @@ export function createClient() {
 
     rememberAll(c);
 
+    // Before the slower startup checks, so a bot added while BotApprove was
+    // down is not given extra minutes in the server while it checks itself.
+    // The keywords have to be there first, or the gate would have none to use.
+    for (const [, guild] of c.guilds.cache) seedDefaultKeywords(guild.id);
+    await sweepMissed(c, { reason: 'startup' }).catch((err) =>
+      log.error('missed join sweep failed', { err: err.message }));
+    watchSessions(c);
+
     for (const [, guild] of c.guilds.cache) {
-      seedDefaultKeywords(guild.id);
       await applyNickname(guild).catch(() => {});
       await checkGuild(guild, { reason: 'startup' }).catch((err) =>
         log.error('startup self-check failed', { guildId: guild.id, err: err.message }));
